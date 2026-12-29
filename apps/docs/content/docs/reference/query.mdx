@@ -134,6 +134,29 @@ This does not change `affectedTasks.items`: that collection retains its existing
 affected-task selection and runnable dependency behavior. `withDependencies`
 provides the complete dependency graph, including non-executable leaf nodes.
 
+### Tasks that run together
+
+Use `withTasks` to list tasks configured to run alongside a task through
+[`with`](/docs/reference/configuration#with). For example, if `web#dev`
+starts `api#dev` and waits for `web#setup`, the following query returns
+`api#dev` under `withTasks` and `web#setup` under `directDependencies`.
+
+```graphql
+{
+  tasks(filter: { equal: { field: FULL_NAME, value: "web#dev" } }) {
+    items {
+      fullName
+      withTasks { items { fullName } }
+      directDependencies { items { fullName } }
+    }
+  }
+}
+```
+
+`withTasks` accepts a task `filter` and returns only direct entries. An
+unqualified name resolves in the current package. A task with no companions
+returns an empty collection.
+
 ### Environment patterns
 
 `globalEnvironment` exposes `globalEnv` and `globalPassThroughEnv` as `env` and

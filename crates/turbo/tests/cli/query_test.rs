@@ -157,3 +157,56 @@ fn test_query_task_dependencies_keep_package_edges() {
         serde_json::json!([{"fullName": "util#build"}])
     );
 }
+
+#[test]
+fn query_with_tasks_keeps_companions_separate_from_dependencies() {
+    let tempdir = tempfile::tempdir().unwrap();
+    setup::setup_integration_test(tempdir.path(), "basic_monorepo", "npm@10.5.0", false).unwrap();
+    fs::write(
+        tempdir.path().join("turbo.json"),
+        r#"{
+            "tasks": {
+                "my-app#build": {
+                    "dependsOn": ["util#build"],
+                    "with": ["my-app#maybefails", "another#dev", "maybefails"]
+                },
+                "maybefails": {},
+                "another#dev": {},
+                "util#build": {}
+            }
+        }"#,
+    )
+    .unwrap();
+
+    let output = run_turbo(
+        tempdir.path(),
+        &[
+            "query",
+            r#"{
+              tasks(filter: { equal: { field: FULL_NAME, value: "my-app#build" } }) {
+                items {
+                  directDependencies { items { fullName withTasks { length } } }
+                  withTasks { items { fullName } }
+                  dev: withTasks(filter: { equal: { field: NAME, value: "dev" } }) {
+                    items { fullName }
+                  }
+                }
+              }
+            }"#,
+        ],
+    );
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(
+        result["data"]["tasks"]["items"],
+        serde_json::json!([{
+            "directDependencies": {"items": [{"fullName": "util#build", "withTasks": {"length": 0}}]},
+            "withTasks": {"items": [{"fullName": "another#dev"}, {"fullName": "my-app#maybefails"}]},
+            "dev": {"items": [{"fullName": "another#dev"}]}
+        }])
+    );
+}

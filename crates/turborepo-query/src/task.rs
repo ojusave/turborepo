@@ -318,6 +318,28 @@ impl RepositoryTask {
         self.get_experimental_ci()
     }
 
+    /// Tasks configured to run alongside this task via `with`. These are
+    /// direct companions, independent of the dependency graph.
+    async fn with_tasks(
+        &self,
+        filter: Option<TaskPredicate>,
+    ) -> Result<Array<RepositoryTask>, Error> {
+        let task_id = self.task_id();
+        let companions = self
+            .package
+            .run()
+            .task_definition(&task_id)
+            .and_then(|definition| definition.with.as_ref())
+            .into_iter()
+            .flatten()
+            .map(|entry| {
+                let name = entry.as_inner();
+                QueryTaskId::new(name.package().unwrap_or(&task_id.package), name.task())
+            })
+            .collect::<HashSet<_>>();
+        self.collect_and_sort(&task_id, companions, filter)
+    }
+
     async fn direct_dependents(
         &self,
         filter: Option<TaskPredicate>,
