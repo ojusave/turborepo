@@ -1,5 +1,5 @@
 ---
-source: crates/turborepo/tests/cli/query.rs
+source: crates/turbo/tests/cli/query.rs
 expression: query_output
 ---
 {
@@ -22,18 +22,6 @@ expression: query_output
                 },
                 {
                   "fullName": "app-a#test"
-                },
-                {
-                  "fullName": "app-b#build0"
-                },
-                {
-                  "fullName": "app-b#test"
-                },
-                {
-                  "fullName": "lib-a#build0"
-                },
-                {
-                  "fullName": "lib-a#test"
                 }
               ]
             }
@@ -44,12 +32,6 @@ expression: query_output
               "items": [
                 {
                   "fullName": "app-a#build1"
-                },
-                {
-                  "fullName": "app-b#build1"
-                },
-                {
-                  "fullName": "lib-a#build1"
                 }
               ]
             }
@@ -87,15 +69,6 @@ expression: query_output
                 },
                 {
                   "fullName": "lib-a#test"
-                },
-                {
-                  "fullName": "lib-b#build0"
-                },
-                {
-                  "fullName": "lib-b#side-quest"
-                },
-                {
-                  "fullName": "lib-b#test"
                 }
               ]
             }

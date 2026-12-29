@@ -121,6 +121,51 @@ fn test_validation_invalid_dependency_query_bypasses_error() {
 }
 
 #[test]
+fn query_indirect_dependents_excludes_direct_dependents() {
+    let tempdir = tempfile::tempdir().unwrap();
+    setup::setup_integration_test(
+        tempdir.path(),
+        "task_dependencies/query",
+        "npm@10.5.0",
+        false,
+    )
+    .unwrap();
+    let output = run_turbo(
+        tempdir.path(),
+        &[
+            "query",
+            r#"{
+              tasks(filter: { equal: { field: FULL_NAME, value: "lib-b#build0" } }) {
+                items {
+                  directDependents { length }
+                  indirectDependents { items { fullName } }
+                  tests: indirectDependents(filter: { equal: { field: NAME, value: "test" } }) {
+                    items { fullName }
+                  }
+                  allDependents { length }
+                }
+              }
+            }"#,
+        ],
+    );
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(
+        result["data"]["tasks"]["items"],
+        serde_json::json!([{
+            "directDependents": {"length": 4},
+            "indirectDependents": {"items": [{"fullName":"app-a#build0"}, {"fullName":"app-a#test"}]},
+            "tests": {"items": [{"fullName":"app-a#test"}]},
+            "allDependents": {"length": 6}
+        }])
+    );
+}
+
+#[test]
 fn test_query_task_dependencies_keep_package_edges() {
     let tempdir = tempfile::tempdir().unwrap();
     setup::setup_integration_test(

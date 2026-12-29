@@ -358,7 +358,7 @@ impl RepositoryTask {
         let direct_dependents: HashSet<_> = self
             .package
             .run()
-            .task_dependencies(&task_id)
+            .task_dependents(&task_id)
             .into_iter()
             .collect();
 
