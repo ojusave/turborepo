@@ -574,6 +574,21 @@ function selectsExec(args) {
 }
 
 function runTurbo() {
+  // Leave ordinary tasks named audit-cache alone unless a probe is requested.
+  if (
+    process.argv[2] === "audit-cache" &&
+    ["--probe-file", "--probe-env"].includes(process.argv[4])
+  ) {
+    try {
+      const { audit } = require("./audit-cache");
+      process.exitCode = audit(getBinaryPath(), process.argv.slice(3));
+    } catch (error) {
+      console.error("Cache audit: " + error.message);
+      process.exitCode = 2;
+    }
+    return;
+  }
+
   if (shouldOwnWindowsCtrlC()) {
     return runTurboChild(
       {

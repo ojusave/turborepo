@@ -308,6 +308,26 @@ Turborepo has a [`--summarize` flag](/docs/reference/run#--summarize) that can b
 
 </Callout>
 
+### Checking for a missing input
+
+If you suspect that changing a file or environment variable should invalidate a task's cache, the experimental `audit-cache` command in the npm launcher can test that input. Run it at the root of a trusted Git repository. Supply the replacement on standard input, including any desired trailing newline.
+
+```bash
+# Compare the current BUILD_FLAVOR with "blue".
+printf blue | BUILD_FLAVOR=red turbo audit-cache build --probe-env BUILD_FLAVOR
+
+# Compare a tracked file at HEAD with new contents.
+printf blue | turbo audit-cache build --probe-file packages/a/flavor.txt
+```
+
+The command runs the task and its dependencies four times in disposable checkouts of `HEAD` using the original, replacement, replacement, and original values. Each run uses an empty local write-only cache. It ignores uncommitted changes and does not install dependencies. Use tasks that can run in a fresh checkout with the tools already on your system. Only use tasks that are safe to repeat. They still have access to your environment and external services.
+
+The JSON report compares declared output paths, file contents, and executable bits, excluding task logs. For example, a value in [`passThroughEnv`](/docs/reference/configuration#passthroughenv) is available to a task but does not affect its hash. If it changes the built files, consider moving it to `env`.
+
+- **Exit 1** means a task produced different outputs under the same key and each value yielded repeatable results. Check the reported paths and the inputs of upstream tasks.
+- **Exit 2** indicates an unstable or unverifiable result, or an error. Missing outputs, disabled caching, and unsupported symlinks can prevent verification.
+- **Exit 0** means the key changed or the output stayed the same for the values tested. Other inputs and values could still affect the task.
+
 ### Turning off caching
 
 Sometimes, you may not want to write the output of tasks to the cache. This can be set permanently for a task using [`"cache": false`](/docs/reference/configuration#cache) or for a whole run using [ the `--cache <options>` flag](/docs/reference/run#--no-cache).
